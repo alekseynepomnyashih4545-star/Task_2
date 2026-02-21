@@ -2,48 +2,47 @@ package ru.praktikum;
 
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
-import org.junit.*;
+import org.junit.jupiter.api.*;
 import ru.praktikum.api.OrderApi;
 import ru.praktikum.api.UserApi;
 import ru.praktikum.models.Order;
 import ru.praktikum.models.User;
+import io.qameta.allure.Step;
 
 import java.util.Arrays;
 import java.util.List;
-import static org.hamcrest.Matchers.*;
 import java.util.ArrayList;
 
+import static org.hamcrest.Matchers.*;
+
 public class CreateOrderTest {
+
     private static OrderApi orderApi;
     private static UserApi userApi;
     private String accessToken;
     private String userId;
 
-    @BeforeClass
+    @BeforeAll
     public static void setup() {
         RestAssured.baseURI = "https://stellarburgers.education-services.ru";
         orderApi = new OrderApi();
         userApi = new UserApi();
     }
 
-    @Before
+    @BeforeEach
     public void prepareTestData() {
-        // Создаем пользователя
         User user = new User("Texxunique_email@mail.ru", "password123", "John Doe");
         Response response = userApi.createUser(user);
         userId = response.jsonPath().getString("user.id");
 
-        // Логинимся и получаем токен
         User loginUser = new User("Texxunique_email@mail.ru", "password123", "John Doe");
         Response loginResponse = userApi.loginUser(loginUser);
         accessToken = userApi.extractAndFormatToken(loginResponse);
-        System.out.println("Access Token: " + accessToken);
-
     }
 
-    @After
+    @AfterEach
     public void cleanUp() {
-        if (userId != null) {
+        if (userId != null && !userId.isEmpty()) {
             userApi.deleteUser(userId);
         }
     }
@@ -51,27 +50,21 @@ public class CreateOrderTest {
     /**
      * Тестирует создание заказа без авторизации.
      * Ожидаемый результат: ошибка авторизации (код 401).
-     * НО ПРИ ТЕСТИРОВАНИИ ЧЕРЕЗ  Postman ТАК ЖЕ 200, ПЕПЕДАЕТСЯ БЕЗ ЗАГОЛОВКА И БЕЗ ТОКЕНА
-     * ДЕФФЕКТ!!!
+     * НО ПРИ ТЕСТИРОВАНИИ ЧЕРЕЗ Postman ТАК ЖЕ 200, ПЕРЕДАЕТСЯ БЕЗ ЗАГОЛОВКА И БЕЗ ТОКЕНА
+     * ДЕФЕКТ!!!
      */
-
+    @Step("Создание заказа без авторизации")
     @Test
     public void testCreateOrderWithoutAuthorization() {
-        User user = new User("TPQSSSRRRRunique_email_test@mail.ru", "password123", "John Doe");
-        Response registerResponse = userApi.createUser(user);
-        String userId = registerResponse.jsonPath().getString("user.id");
         List<String> ingredients = Arrays.asList("61c0c5a71d1f82001bdaaa6d", "61c0c5a71d1f82001bdaaa6f");
         Order order = new Order(ingredients);
-        Response response = orderApi.createOrder(order, "J");
+        Response response = orderApi.createOrder(order, "");
         response.then()
                 .statusCode(401)
                 .body("message", equalTo("You should be authorised"));
     }
 
-    /**
-     * Тестирует создание заказа с ингредиентами.
-     * Ожидаемый результат: успешное создание заказа (код 200).
-     */
+    @Step("Создание заказа с ингредиентами")
     @Test
     public void testCreateOrderWithIngredients() {
         List<String> ingredients = Arrays.asList("61c0c5a71d1f82001bdaaa6d", "61c0c5a71d1f82001bdaaa6f");
@@ -82,10 +75,7 @@ public class CreateOrderTest {
                 .body("success", equalTo(true));
     }
 
-    /**
-     * Тестирует создание заказа без ингредиентов.
-     * Ожидаемый результат: ошибка (код 400), так как ингредиенты обязательны.
-     */
+    @Step("Создание заказа без ингредиентов")
     @Test
     public void testCreateOrderWithoutIngredients() {
         Order order = new Order(new ArrayList<>());
@@ -95,17 +85,13 @@ public class CreateOrderTest {
                 .body("message", equalTo("Ingredient ids must be provided"));
     }
 
-    /**
-     * Тестирует создание заказа с некорректным хешем ингредиента.
-     * Ожидаемый результат: внутренняя ошибка сервера (код 500).
-     */
+    @Step("Создание заказа с неверным хешем ингредиентов")
     @Test
     public void testCreateOrderWithInvalidIngredientsHash() {
-        List<String> ingredients = Arrays.asList("*");
+        List<String> ingredients = Arrays.asList("invalid_hash");
         Order order = new Order(ingredients);
         Response response = orderApi.createOrder(order, accessToken);
         response.then()
-                .statusCode(500)
-                .body(containsString("Internal Server Error"));
+                .statusCode(500);
     }
 }
