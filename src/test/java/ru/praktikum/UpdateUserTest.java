@@ -14,6 +14,7 @@ public class UpdateUserTest {
     private static UserApi userApi;
     private String userId;
     private String accessToken;
+    private User originalUser;
 
     @BeforeAll
     public static void setup() {
@@ -23,26 +24,27 @@ public class UpdateUserTest {
 
     @BeforeEach
     public void prepareTestData() {
-        User user = new User("TWUPZxunique_email@mail.ru", "password123", "John Doe");
-        Response response = userApi.createUser(user);
+        String email = "user_" + System.currentTimeMillis() + "@mail.ru";
+        originalUser = new User(email, "password123", "John Doe");
+        Response response = userApi.createUser(originalUser);
         userId = response.jsonPath().getString("user.id");
 
-        User loginUser = new User("TWUPZxunique_email@mail.ru", "password123", "John Doe");
-        Response loginResponse = userApi.loginUser(loginUser);
+        Response loginResponse = userApi.loginUser(originalUser);
         accessToken = userApi.extractAndFormatToken(loginResponse);
     }
 
     @AfterEach
     public void cleanUp() {
         if (userId != null && !userId.isEmpty()) {
-            userApi.deleteUser(userId);
+            userApi.deleteUser(accessToken);
         }
     }
 
     @Step("Изменение данных пользователя с авторизацией (имя)")
     @Test
     public void testUpdateUserNameWithAuthorization() {
-        User updatedUser = new User(null, null, "John Updated");
+        // Передаем все обязательные поля, меняя только имя
+        User updatedUser = new User(originalUser.getEmail(), originalUser.getPassword(), "John Updated");
         Response response = userApi.updateUser(updatedUser, accessToken);
         response.then()
                 .statusCode(200)
@@ -54,7 +56,8 @@ public class UpdateUserTest {
     @Test
     public void testUpdateUserEmailWithAuthorization() {
         String newEmail = "updated_" + System.currentTimeMillis() + "@mail.ru";
-        User updatedUser = new User(newEmail, null, null);
+        // Передаем все обязательные поля, меняя только email
+        User updatedUser = new User(newEmail, originalUser.getPassword(), originalUser.getName());
         Response response = userApi.updateUser(updatedUser, accessToken);
         response.then()
                 .statusCode(200)
@@ -65,7 +68,8 @@ public class UpdateUserTest {
     @Step("Изменение данных пользователя с авторизацией (пароль)")
     @Test
     public void testUpdateUserPasswordWithAuthorization() {
-        User updatedUser = new User(null, "new_password123", null);
+        // Передаем все обязательные поля, меняя только пароль
+        User updatedUser = new User(originalUser.getEmail(), "new_password123", originalUser.getName());
         Response response = userApi.updateUser(updatedUser, accessToken);
         response.then()
                 .statusCode(200)

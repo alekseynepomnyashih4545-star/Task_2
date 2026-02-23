@@ -7,6 +7,8 @@ import ru.praktikum.api.UserApi;
 import ru.praktikum.models.User;
 import io.qameta.allure.Step;
 
+import java.util.UUID;
+
 import static org.hamcrest.Matchers.equalTo;
 
 public class CreateUserTest {
@@ -34,7 +36,8 @@ public class CreateUserTest {
     @Step("Создание уникального пользователя")
     @Test
     public void testCreateUniqueUser() {
-        User uniqueUser = new User("TqdPiiiiiiiunique_email@mail.ru", "password123", "John Doe");
+        String uniqueEmail = "user_" + System.currentTimeMillis() + "@mail.ru";
+        User uniqueUser = new User(uniqueEmail, "password123", "John Doe");
         Response response = userApi.createUser(uniqueUser);
         response.then()
                 .statusCode(200)
@@ -45,7 +48,7 @@ public class CreateUserTest {
     @Step("Создание существующего пользователя")
     @Test
     public void testCreateExistingUser() {
-        String email = "TyqdPiiiiiiiunique_email@mail.ru";
+        String email = "user_" + System.currentTimeMillis() + "@mail.ru";
         User existingUser = new User(email, "password123", "John Doe");
 
         // Создаем пользователя первый раз
@@ -70,7 +73,8 @@ public class CreateUserTest {
     @Step("Создание пользователя с отсутствующим обязательным полем")
     @Test
     public void testCreateUserWithMissingField() {
-        User incompleteUser = new User("TPiiiiincomplete_email@mail.ru", "", "John Doe");
+        String email = "user_" + System.currentTimeMillis() + "@mail.ru";
+        User incompleteUser = new User(email, "", "John Doe");
         Response response = userApi.createUser(incompleteUser);
         response.then()
                 .statusCode(403)
